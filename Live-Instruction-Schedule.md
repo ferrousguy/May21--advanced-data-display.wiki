@@ -19,7 +19,7 @@ Week 4 | -- | _25th_ Q&A | -- | _27th_ Q&A | -- | _29th_ Q&A
 * (_60 min_) Lesson 3.2 - Generics
 * (_45 min_) Lab 3.2 - Morse Code
 
-#### Day 4 - Sat. May 8th, 2021 @ 2:00 PM EDT
+### Day 4 - Sat. May 8th, 2021 @ 2:00 PM EDT
 * (_30 min_) AMA for two previous lessons
 * Note: Lecture and Lab videos are posted to Vimeo
 
