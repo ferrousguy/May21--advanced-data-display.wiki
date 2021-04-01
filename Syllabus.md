@@ -1,4 +1,4 @@
-## Lesson 3.1 - Collection Views
+## [Lesson 3.1 - Collection Views](https://github.com/jcgohlke/May21--advanced-data-display/wiki/Lesson-3.1:-Collection-Views)
 ### Learning Objectives
 * identify apps or components within apps that may have been implemented with a collection view
 * describe proper use cases for displaying data in collection views
