@@ -7,7 +7,7 @@
 * use a basic compositional layout
 * describe when to use simple or complex compositional layouts
 
-## Lesson 3.2 - Generics
+## [Lesson 3.2 - Swift Generics](https://github.com/jcgohlke/May21--advanced-data-display/wiki/Lesson-3.2:-Swift-Generics)
 ### Learning Objectives
 * understand the benefits of generics
 * identify generic types and methods based on the syntax of their definition
