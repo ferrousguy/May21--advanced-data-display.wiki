@@ -1,1 +1,9 @@
-Welcome to the May21--advanced-data-display wiki!
+# Swiftly Built: Advanced Data Display Course
+
+<details>
+  <summary>System Requirements</summary>
+  <p>Requires a computer running an operating system. The computer
+  must have some memory and ideally some kind of long-term storage.
+  An input device as well as some form of output device is
+  recommended.</p>
+</details>
