@@ -6,9 +6,9 @@
 
 ## Lesson Resources
 
-* Lesson 3.1 Collection Views
-* Lesson 3.2 Swift Generics
-* Lesson 3.3 Dynamic Data
-* Lesson 3.4 Compositional Layout
-* Lesson 3.5 Advanced Compositional Layouts
-* Lesson 3.6 Local Notifications
+* [Lesson 3.1 Collection Views](https://github.com/jcgohlke/May21--advanced-data-display/wiki/Lesson-3.1:-Collection-Views)
+* [Lesson 3.2 Swift Generics]()
+* [Lesson 3.3 Dynamic Data]()
+* [Lesson 3.4 Compositional Layout]()
+* [Lesson 3.5 Advanced Compositional Layouts]()
+* [Lesson 3.6 Local Notifications]()
