@@ -1,8 +1,8 @@
 #### Lesson Resources
 
-* Starter guided project
-* Finished guided project
-* Starter lab project
+##### Guided Project
+* Starter
+* Finished
 
 # Lab Instructions
 
@@ -10,6 +10,8 @@ In this lab you will implement an app called Emoji Dictionary using a collection
 
 ## Step 1
 ### Review Starter Project
+
+* Starter project
 
 This lab has a starter project with the basic navigation and editing features already set up, so you can focus on the collection view elements themselves. Open the starter project and walk through the code so you understand what's already there and how things fit together. Once you've done that and feel comfortable, move on to step 2.
 
