@@ -14,24 +14,24 @@
 * understand how protocols and generics work together
 * understand the benefits of protocols with associated types
 
-## Lesson 3.3 - Dynamic Data
+## [Lesson 3.3 - Dynamic Data](https://github.com/jcgohlke/May21--advanced-data-display/wiki/Lesson-3.3:-Dynamic-Data)
 ### Learning Objectives
 * use `UISearchController`
 * demonstrate and describe `UICollectionViewDiffableDataSource`
 
-## Lesson 3.4 - Compositional Layout
+## [Lesson 3.4 - Compositional Layout](https://github.com/jcgohlke/May21--advanced-data-display/wiki/Lesson-3.4:-Compositional-Layout)
 ### Learning Objectives
 * describe how items, groups, and sections of compositional layouts work together
 * use supplementary views in collection views
 
-## Lesson 3.5 - Advanced Compositional Layouts
+## [Lesson 3.5 - Advanced Compositional Layouts](https://github.com/jcgohlke/May21--advanced-data-display/wiki/Lesson-3.5:-Advanced-Compositional-Layouts)
 ### Learning Objectives
 * use `UICollectionViewCompositionalLayout` to create complex layouts, including sections with distinct layouts
 * describe the three components of a compositional layout
 * use `UICollectionLayoutSectionOrthogonalScrollingBehavior` to make sections scroll orthogonally to the main layout
 * use supplementary views to add headers and other items to layout sections
 
-## Lesson 3.6 - Local Notifications
+## [Lesson 3.6 - Local Notifications](https://github.com/jcgohlke/May21--advanced-data-display/wiki/Lesson-3.6:-Local-Notifications)
 ### Learning Objectives
 * understand the difference between local and remote notifications
 * configure an app to receive local notifications
