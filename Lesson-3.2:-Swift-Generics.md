@@ -186,4 +186,154 @@ extension MorseCodeMessage: MorseCodePlaybackEventRepresentable {
   var components: [MorseCodePlaybackEventRepresentable] { words }
   var componentSeparationDuration: TimeInterval { .morseCodeUnit * 7 }
 }
+
+extension MorseCodePlaybackEventRepresentable {
+  var playbackEvents: [MorseCodePlaybackEvent] {
+    components.flatMap { component in
+      component.playbackEvents + [.off(componentSeparationDuration)]
+    }
+  }
+}
 ```
+
+## Step 4
+### Visual Morse Code Player
+
+Flashing a light is a common way of transmitting Morse code. The visual playback of Morse code messages in the app will be done by changing the background color of `ViewController`'s `view` property, simulating a light turning on and off. When signaling, the background will be white, and spaces between signals will be black.
+
+Now that you can get a sequence of `MorseCodePlaybackEvents` from a `MorseCodeMessage` instance, you're in a good position to write the visual player.
+
+* Add a new `UIView` subclass named `VisualMorseCodePlayerView` that adopts `MorseCodePlayer`.
+
+* The protocol requires a single method, `play(message:)`. When called, the view should retrieve the `playbackEvents` from the received `message` and toggle the background color of the view from white to black for `on` and `off` events, respectively. The background color should remain the same for the duration specified by the event. `Foundation` provides a `Timer` class to handle this. `Timers` can be initialized with a start time and a closure to execute at that start time using the `Timer.scheduleTimer(withTimeInterval:repeats:block)` API.
+
+* Iterate over the `playbackEvents` for the `message` argument, scheduling a timer with the appropriate behavior in the closure. Hint: Keep in mind that the timer executes at the specified start time. For example, if you schedule your first event to start now for a duration of 3 time units, the next event should start in 3 time units. You'll need a way to keep track of this to schedule subsequent events. Also, don't forget to set the background color back to black after the last event.
+
+* With the `play(message:)` method implemented, open `Main.storyboard` and select the View item in the Document Outline for the View Controller. Using the Identity inspector, set the class to `VisualMorseCodePlayerView`. This makes the view controller's view the player's view, changing the color of the entire screen as a message is played.
+
+* Open `ViewController.swift` and add the following computed property that casts the view to `VisualMorseCodePlayerView`:
+
+```swift
+var visualPlayerView: VisualMorseCodePlayerView {
+  return view as! VisualMorseCodePlayerView
+}
+```
+
+* In the `playMessage(_:)` method, create a `MorseCodeMessage` using the value from `messageTextField.text` and pass it to `play(message:)` on `visualPlayerView`. For the best experience, you should hide the keyboard before playing the message. Use `messageTextField.resignFirstResponder()` to do so.
+
+* Build and run the app. By default, the app populates the text field with “SOS” for quick testing of a known pattern. (You'd likely remove this when shipping the app to customers.) Does the view flash the pattern dot-dot-dot-dash-dash-dash-dot-dot-dot?
+
+Great work!
+
+## Step 5
+### Haptic Feedback Morse Code Player
+
+With `MorseCodePlaybackEvent` in place and `MorseCodeMessage` capable of providing playback events, you are set for writing the second player type, providing haptic feedback. Starting with iOS 13, you can create custom haptic feedback events for the iPhone 8 and newer.
+
+This step of the lab requires that you run the app on a real device, not Simulator. To do so you'll need to have a free developer account set up and configured within Xcode and the project. See the section called “Select a Real Device” in the [Running Your App in the Simulator or on a Device](https://developer.apple.com/documentation/xcode/running_your_app_in_the_simulator_or_on_a_device) article for more information.
+
+Haptic feedback is achieved using a `CHHapticEngine` from the `CoreHaptics` framework. Playing an “SOS” pattern would look like the following:
+
+```swift
+let events: [CHHapticEvent] = [
+  // S
+  CHHapticEvent(eventType: .hapticContinuous, parameters: [], relativeTime: 0, duration: 0.2),
+  CHHapticEvent(eventType: .hapticContinuous, parameters: [], relativeTime: 0.4, duration: 0.2),
+  CHHapticEvent(eventType: .hapticContinuous, parameters: [], relativeTime: 0.8, duration: 0.2),
+ 
+  // O
+  CHHapticEvent(eventType: .hapticContinuous, parameters: [], relativeTime: 1.6, duration: 0.6),
+  CHHapticEvent(eventType: .hapticContinuous, parameters: [], relativeTime: 2.4, duration: 0.6),
+  CHHapticEvent(eventType: .hapticContinuous, parameters: [], relativeTime: 3.2, duration: 0.6),
+ 
+  // S
+  CHHapticEvent(eventType: .hapticContinuous, parameters: [], relativeTime: 4.6, duration: 0.2),
+  CHHapticEvent(eventType: .hapticContinuous, parameters: [], relativeTime: 5.0, duration: 0.2),
+  CHHapticEvent(eventType: .hapticContinuous, parameters: [], relativeTime: 5.4, duration: 0.2),
+]
+ 
+do {
+  self.engine = try CHHapticEngine()
+  try engine.start()
+  let pattern = CHHapticPattern(events: events, parameters: [])
+  let player = try engine.makePlayer(with: pattern)
+  try player.start(atTime: 0)
+} catch {
+  print(error)
+}
+```
+
+The haptic events are defined with a start time and a duration, then used to create a `CHHapticPattern`. The pattern is used to create a `CHHapticPlayer`, and its `start(atTime:)` is called to initiate playback at the designated start time.
+
+* Add a new Swift file named “HapticsMorseCodePlayer.swift” to your project with the following template:
+
+```swift
+import Foundation
+import CoreHaptics
+ 
+class HapticsMorseCodePlayer: MorseCodePlayer {
+  let hapticsEngine: CHHapticEngine
+ 
+  init() throws {
+    hapticsEngine = try CHHapticEngine()
+    try hapticsEngine.start()
+  }
+ 
+  func play(message: MorseCodeMessage) throws {
+    let events = hapticEvents(for: message)
+    let pattern = try CHHapticPattern(events: events, parameters: [])
+    let player = try hapticsEngine.makePlayer(with: pattern)
+    try player.start(atTime: 0)
+  }
+ 
+  func hapticEvents(for message: MorseCodeMessage) -> [CHHapticEvent] {
+    // TODO
+    return []
+  }
+}
+```
+
+* Using what you've just learned about `CoreHaptics` and the strategy used to implement `VisualMorseCodePlayerView` with `MorseCodePlaybackEvent`, implement the `hapticEvents(for:)` method.
+
+* In `ViewController`, add the following instance variables:
+
+```swift
+var activeMorseCodePlayers: [MorseCodePlayer] = []
+var hapticsPlayer: HapticsMorseCodePlayer?​ 
+```
+
+* Also, add the following placeholder method, which you'll implement later:
+
+```swift
+func configurePlayers(mode: PlayerMode) {
+}
+```
+
+* In `viewDidAppear(_:)`, check that haptics is supported by the device and attempt to initialize the player. The default UI state for the app is to have the Both `PlayerMode` selected. If haptics are available and the haptics player successfully initializes, you'll call `configurePlayers(mode: .both)`; otherwise, you'll use `.visual` and hide the segmented control so the user is not confused by the unavailable choice. You can use the `CHHapticEngine.capabilitiesForHardware().supportsHaptics` API to check whether the current hardware supports haptics (you'll need to import the `CoreHaptics` framework to do so). Before viewing the suggested solution, try implementing this logic on your own.
+
+```swift
+override func viewDidAppear(_ animated: Bool) {
+  super.viewDidAppear(animated)
+ 
+  if CHHapticEngine.capabilitiesForHardware().supportsHaptics == true {
+    do {
+      hapticsPlayer = try HapticsMorseCodePlayer()
+      configurePlayers(mode: .both)
+    } catch {
+      presentErrorAlert(title: "Haptics Error", message: "Failed to start haptics engine.")
+      configurePlayers(mode: .visual)
+    }
+  } else {
+    playerModeSegmentedControl.isHidden = false
+    configurePlayers(mode: .visual)
+  }
+}
+```
+
+* Next, you need to implement `configurePlayers(mode:)`. This method should switch over the mode argument and set the `activeMorseCodePlayers` accordingly. You'll also need to handle the possibility of `morseCodePlayer` being `nil`. It can get a bit confusing covering all the possible cases; consider switching on a tuple of `(mode, hapticsPlayer)`.
+
+* You'll also need to call `configurePlayers(mode:)` when the segmented control's value changes. You can use the segmented control's `selectedSegmentIndex` property to initialize the mode by passing it to the `PlayerMode(rawValue:)` initializer.
+
+* The final step is to update `playMessage(_:)` so that `play(message:)` is called on all active players. This is where `activeMorseCodePlayers` and the `MorseCodePlayer` protocol will come in handy. You can simply iterate over the contents of the array, calling `play(message:)` on each element. You can use the `presentErrorAlert(title:message:)` method to let the user know if anything went wrong.
+
+* Build and run the app on an actual device. When Both mode is selected, you should feel the device vibrate in sync with the screen flashing. Nice work!
