@@ -1,4 +1,8 @@
 ### Learning Objectives
+* understand the benefits of generics
+* identify generic types and methods based on the syntax of their definition
+* understand how protocols and generics work together
+* understand the benefits of protocols with associated types
 
 ### Guided Project Resources
 * Starter
