@@ -1,6 +1,4 @@
-#### Lesson Resources
-
-##### Guided Project
+#### Guided Project Resources
 * Starter
 * Finished
 
