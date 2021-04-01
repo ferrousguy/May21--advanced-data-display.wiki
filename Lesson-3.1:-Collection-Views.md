@@ -1,4 +1,12 @@
-#### Guided Project Resources
+### Learning Objectives
+* identify apps or components within apps that may have been implemented with a collection view
+* describe proper use cases for displaying data in collection views
+* provide data to a collection view
+* create prototype cells in Interface Builder
+* use a basic compositional layout
+* describe when to use simple or complex compositional layouts
+
+### Guided Project Resources
 * Starter
 * Finished
 
