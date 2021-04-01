@@ -4,10 +4,11 @@
 * [Syllabus](https://github.com/jcgohlke/May21--advanced-data-display/wiki/Syllabus)
 * [Live Instruction Schedule](https://github.com/jcgohlke/May21--advanced-data-display/wiki/Live-Instruction-Schedule)
 
-<details>
-  <summary>System Requirements</summary>
-  <p>Requires a computer running an operating system. The computer
-  must have some memory and ideally some kind of long-term storage.
-  An input device as well as some form of output device is
-  recommended.</p>
-</details>
+## Lesson Resources
+
+* Lesson 3.1 Collection Views
+* Lesson 3.2 Swift Generics
+* Lesson 3.3 Dynamic Data
+* Lesson 3.4 Compositional Layout
+* Lesson 3.5 Advanced Compositional Layouts
+* Lesson 3.6 Local Notifications
