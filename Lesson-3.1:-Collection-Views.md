@@ -123,6 +123,3 @@ func deleteEmoji(at indexPath: IndexPath) {
 ```
 
 Build and run your app. Check to make sure everything displays correctly and that adding, editing, and deleting emoji all work properly. Nice work!
-
-Lab resources from:
-* [_Develop in Swift Data Collections_](https://books.apple.com/us/book/develop-in-swift-data-collections/id1511183970) Apple Inc. - Education, 2020. Apple Books.
