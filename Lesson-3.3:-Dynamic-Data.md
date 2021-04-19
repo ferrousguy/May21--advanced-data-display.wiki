@@ -1,5 +1,8 @@
 ### Learning Objectives
 
+* Use `UISearchController`
+* Demonstrate and describe `UICollectionViewDiffableDataSource`
+
 ### Guided Project Resources
 * Starter
 * Finished
@@ -8,5 +11,3 @@
 
 ## Step 1
 ### Review Starter Project
-
-* Starter project
