@@ -137,3 +137,84 @@ collectionView.collectionViewLayout = UICollectionViewCompositionalLayout(sectio
 
 * In `StoreItemContainerViewController`, add a `UICollectionViewDiffableDataSource<String, StoreItem>!` instance variable with the name `collectionViewDataSource`.
 
+* Create a new method named `configureCollectionViewDataSource(_:)` that takes in an instance of `UICollectionView`. This method will look very similar to `configureTableViewDataSource(_:)`, except that you'll dequeue a cell from the collection view rather than a table view. Complete your implementation of the method:
+
+```swift
+func configureCollectionViewDataSource(_ collectionView: UICollectionView) {
+    collectionViewDataSource = UICollectionViewDiffableDataSource<String, StoreItem>(
+        collectionView: collectionView, cellProvider: { (collectionView, indexPath, item) -> UICollectionViewCell? in
+        let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "Item", for: indexPath) as! ItemCollectionViewCell
+ 
+        cell.titleLabel.text = item.name
+        cell.detailLabel.text = item.artist
+        cell.itemImageView?.image = UIImage(systemName: "photo")
+ 
+        self.storeItemController.fetchImage(from: item.artworkURL)
+           { (result) in
+            switch result {
+            case .success(let image):
+                DispatchQueue.main.async {
+                    cell.itemImageView.image = image
+                }
+            case .failure(let error):
+                print("Error fetching image: \(error)")
+            }
+        }
+ 
+        return cell
+    })
+}
+```
+
+* Did you notice that a lot of code in this method is identical to the code in `configureTableViewDataSource(_:)`?
+
+Look at the cell configuration code. Instead of repeating it, you can refactor it into a method that can be called by both data source configuration methods, passing in the `cell` to be configured. But the type of cell is different in the two methods, so how can you make the method handle both types of cells?
+
+If your answer was to use a protocol, you're right! Protocol-oriented programming is a great way to consolidate code. Your new protocol should define the properties shared by `ItemTableViewCell` and `ItemCollectionViewCell`. Create a new Swift file named `ItemDisplaying.swift` with the following definition:
+
+```swift
+import UIKit
+ 
+protocol ItemDisplaying {
+    var itemImageView: UIImageView! { get set }
+    var titleLabel: UILabel! { get set }
+    var detailLabel: UILabel! { get set }
+}
+```
+
+* Your cell configuration method can be supplied to all types that adopt the protocol through a protocol extension. Below the definition of ItemDisplaying, add the following extension.
+
+```swift
+extension ItemDisplaying {
+    func configure(for item: StoreItem, storeItemController: StoreItemController) {
+        titleLabel.text = item.name
+        detailLabel.text = item.artist
+        itemImageView?.image = UIImage(systemName: "photo")
+ 
+        storeItemController.fetchImage(from: item.artworkURL) { (result) in
+            DispatchQueue.main.async {
+                switch result {
+                case .success(let image):
+                    self.itemImageView.image = image
+                case .failure(let error):
+                    self.itemImageView.image =
+                       UIImage(systemName: "photo")
+                    print("Error fetching image: \(error)")
+                }
+            }
+        }
+    }
+}
+```
+
+* Now you'll need to update the class definitions of `ItemTableViewCell` and `ItemCollectionViewCell` to adopt `ItemDisplaying`.
+
+* In both `configureTableViewDataSource(_:)` and `configureCollectionViewDataSource(_:)`, delete the cell configuration code and call your new `configure(for:storeItemController)` method on cell instead.
+
+* Update `fetchMatchingItems()` to call `collectionViewDataSource.apply(_:animatingDifferences:completion:)` alongside the existing calls on your `tableViewDataSource`.
+
+* Finally, you'll need to call `configureCollectionViewDataSource(_:)` in `prepare(for:sender:)` the same way you did for the table view, casting the destination view controller to `StoreItemCollectionViewController`.
+
+* Build and run the app to see your collection view in action.
+
+Congratulations! You can now display the same set of data in multiple ways. Collection views, diffable data sources, and protocol-oriented programming are all great tools to reach for when building complex and feature-rich apps. Be sure to save the project to your project folder for future reference.
