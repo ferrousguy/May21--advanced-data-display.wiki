@@ -290,3 +290,192 @@ override func collectionView(_ collectionView: UICollectionView,
     return header
 }
 ```
+
+When the collection view asks for a header, this method is called to configure the view. Similar to regular collection view items, a reusable view is dequeued, configured with the section's title, and returned.
+
+Above `updateSections()`, add a new method called `generateHeader()`. This will create the header's layout item for the compositional layout. This will be used in your current layout and the one you'll create in the next step—but it's OK if you don't always know in advance that you'll be reusing code. It can always be written and later refactored and optimized once a pattern emerges.
+
+```swift
+func generateHeader() ->
+   NSCollectionLayoutBoundarySupplementaryItem {
+    let header = NSCollectionLayoutBoundarySupplementaryItem(
+        layoutSize: NSCollectionLayoutSize(
+            widthDimension: .fractionalWidth(1),
+            heightDimension: .absolute(40)
+        ),
+        elementKind: headerKind,
+        alignment: .top
+    )
+ 
+    header.pinToVisibleBounds = true
+ 
+    return header
+}
+```
+
+This method creates and returns an `NSCollectionLayoutBoundarySupplementaryItem` configured to be the full width of its container and 40 points high. The kind is set to `headerKind` (note that this matches the configuration from `UICollectionViewDataSource`), and the alignment for the boundary item is set to the top of the container. Setting the `pinToVisibleBounds` property to `true` tells the collection view to create a “sticky” header that is pinned to the top of the collection view and only scrolls off when its associated container is no longer visible. You may have seen similar behavior in table views.
+
+Finally, add the following to `generateGridLayout()`, right before the return statement:
+ 
+```swift
+section.boundarySupplementaryItems = [generateHeader()]
+```
+
+This tells the layout that all the sections will have a supplementary item attached to one of their boundaries. Build and run your app and see how you did. Excellent work!
+
+## Step 4
+### Create Column Layout
+
+In `EmojiCollectionViewController.swift`, above `generateGridLayout()`, add a new method called `generateColumnLayout()` that also returns `UICollectionViewLayout`. Complete it as follows:
+
+* Set a `padding` `CGFloat` constant to 10.
+* Create an item that's 100% of the container's height and width.
+* Define a horizontal group that's 100% of its container's width and 120 points high. The group should contain the `item` that was just defined as its only item.
+* Set the group's leading and trailing content insets to `padding`.
+* Create a new section from the group that was just created and set its `interGroupSpacing` to `padding`.
+* Set the section's top and bottom content insets to `padding`.
+* Assign the return value of `generateHeader()` to the section's `boundarySupplementaryItems` array.
+* Return a new `UICollectionViewCompositionalLayout`.
+
+Try to set up the method yourself before checking your work with the code below. You can do it!
+
+```swift
+func generateColumnLayout() -> UICollectionViewLayout {
+    let padding: CGFloat = 10
+ 
+    let item = NSCollectionLayoutItem(
+        layoutSize: NSCollectionLayoutSize(
+            widthDimension: .fractionalWidth(1),
+            heightDimension: .fractionalHeight(1)
+        )
+    )
+ 
+    let group = NSCollectionLayoutGroup.horizontal(
+        layoutSize: NSCollectionLayoutSize(
+            widthDimension: .fractionalWidth(1),
+            heightDimension: .absolute(120)
+    ),
+        subitem: item,
+        count: 1
+    )
+ 
+    group.contentInsets = NSDirectionalEdgeInsets(
+        top: 0,
+        leading: padding,
+        bottom: 0,
+        trailing: padding
+    )
+ 
+    let section = NSCollectionLayoutSection(group: group)
+ 
+    section.interGroupSpacing = padding
+ 
+    section.contentInsets = NSDirectionalEdgeInsets(
+        top: padding,
+        leading: 0,
+        bottom: padding,
+        trailing: 0
+    )
+ 
+    section.boundarySupplementaryItems = [generateHeader()]
+ 
+    return UICollectionViewCompositionalLayout(section: section)
+}
+```
+
+Next, at the top of the file, beneath the definition for `reuseIdentifier`, add a new constant `columnReuseIdentifier` with the value `"ColumnItem"`.
+
+```swift
+private let columnReuseIdentifier = "ColumnItem”
+```
+
+To see your new layout in action, change `layout` in `viewDidLoad()` to call your new `generateColumnLayout()` method rather than `generateGridLayout()` and switch the reuse identifier in the dequeue operation in `collectionView(_:cellForItemAt:)` to `columnReuseIdentifier`. Build and run your app to make sure everything works. Good job … now, before you forget, restore the values of `layout` and the reuse identifier used to dequeue.
+
+## Step 5
+### Transition Between Layouts
+
+Obviously, switching layouts using the method above is a little cumbersome and not accessible by your app's users. There's a button on the left side of the app's navigation bar for the user to trigger the change. You'll now add code to activate that button and take care of all its underlying needs.
+
+Underneath the definition for `sections`, add a new enum called `Layout` with two cases: `grid` and `column`.
+
+```swift
+enum Layout {
+    case grid
+    case column
+}
+```
+
+Change the definition of `layout` to a dictionary keyed by `Layout` with a value of `UICollectionViewLayout`.
+
+```swift
+var layout: [Layout: UICollectionViewLayout] = [:]
+```
+
+In `viewDidLoad()`, replace the assignment for `layout` and update the `if-let` statement that follows.
+
+```swift 
+layout[.grid]   = generateGridLayout()
+layout[.column] = generateColumnLayout()
+ 
+if let layout = layout[activeLayout] {
+    collectionView.collectionViewLayout = layout
+}
+```
+ 
+You should see an error, since `activeLayout` was never defined. Add that now, between the definitions of `Layout` and `layout`.
+
+```
+var activeLayout: Layout = .grid {
+    didSet {
+        if let layout = layout[activeLayout] {
+            self.collectionView.reloadItems(at:
+               self.collectionView.indexPathsForVisibleItems)
+ 
+            collectionView.setCollectionViewLayout(layout,
+               animated: true) { (_) in
+                switch self.activeLayout {
+                case .grid:
+                    self.layoutButton.image = UIImage(systemName:
+                       "rectangle.grid.1x2")
+                case .column:
+                    self.layoutButton.image = UIImage(systemName:
+                       "square.grid.2x2")
+                }
+            }
+        }
+    }
+}
+```
+
+This property is set to the default `Layout` of `.grid` and, whenever the value is changed, `didSet` will perform a series of operations:
+
+* Locate the new requested layout.
+* If the new layout is found, reload the visible items in the collection view.
+* Update the collection view's layout to the new layout and animate the changes.
+* When the transition to the new layout is complete, update the navigation bar icon to the icon for the alternative layout.
+
+Note that `layoutButton` has already been defined as an `@IBOutlet` and is linked to the matching element in the storyboard.
+
+It's important to call `reloadItems` before the collection view layout is updated, as you have done here, for a smooth transition between layouts.
+
+Now, find the definition for `switchLayouts(sender:)`. Note that this is an `@IBAction`, and it's already been linked to the navigation bar button in the storyboard. Using a `switch` statement on the `activeLayout`, set `activeLayout` to the alternative layout in each case.
+
+```swift
+switch activeLayout {
+case .grid:
+    activeLayout = .column
+case .column:
+    activeLayout = .grid
+}
+```
+
+In `collectionView(_:cellForItemAt:)`, create a new `identifier` constant with the reuse identifier that matches the current layout (`reuseIdentifier` for `.grid` and `columnReuseIdentifier` for `.column`). Change the dequeueing operation to use the new identifier constant for the reuse identifier. This make sure the collection view uses the right cell for the right layout.
+
+```swift
+let identifier = activeLayout == .grid ? reuseIdentifier :
+   columnReuseIdentifier
+let cell = collectionView.dequeueReusableCell(withReuseIdentifier:
+   identifier, for: indexPath) as! EmojiCollectionViewCell
+```
+
+Your app is now complete. Build and run it and see how you did. Step through the app and make sure all the features work as expected. Good work!
