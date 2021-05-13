@@ -4,10 +4,6 @@
 * understand how protocols and generics work together
 * understand the benefits of protocols with associated types
 
-### Guided Project Resources
-* Starter
-* Finished
-
 # Lab Instructions
 
 In this lab, you will build an app that allows users to play Morse code messages. The app will have a text field, where the user can enter a message, and a play button. There will be three modes of playback: haptic, visual, or both. “Haptic feedback” refers to the small taps and vibrations you feel when interacting with your device.
