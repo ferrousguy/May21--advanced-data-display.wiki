@@ -6,10 +6,6 @@
 * use a basic compositional layout
 * describe when to use simple or complex compositional layouts
 
-### Guided Project Resources
-* Starter
-* Finished
-
 # Lab Instructions
 
 In this lab you will implement an app called Emoji Dictionary using a collection view rather than a table view.
