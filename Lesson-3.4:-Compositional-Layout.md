@@ -3,10 +3,6 @@
 * How items, groups, and sections of compositional layouts work together
 * How to use supplementary views
 
-### Guided Project Resources
-* Starter
-* Finished
-
 # Lab Instructions
 
 In this lab, you will continue to evolve the Emoji Dictionary project by giving it both grid and columnar layouts, a way to switch between them, and simple section headers. You will learn more about all of this in an upcoming lesson. The goal of the lab is to familiarize yourself with the foundational elements of composed collection views.
