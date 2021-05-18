@@ -269,3 +269,84 @@ override func tableView(_ tableView: UITableView,
 
 ## Step 5
 ### Collection View Section Headers
+
+It's now time to add section header views to the collection view. To do this, you'll need a `UICollectionReusableView`. Since the focus of this lab is the layout, the code below is provided for you below. Create a new Swift file named “StoreItemCollectionViewSectionHeader.swift” with the following body:
+
+```swift
+import UIKit
+ 
+class StoreItemCollectionViewSectionHeader: UICollectionReusableView {
+    static let reuseIdentifier = "StoreItemCollectionViewSectionHeader"
+ 
+    let titleLabel: UILabel = {
+        let label = UILabel()
+        label.textColor = .label
+        label.font = UIFont.boldSystemFont(ofSize: 17)
+ 
+        return label
+    }()
+ 
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        setupView()
+    }
+ 
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        setupView()
+    }
+
+    func setTitle(_ title: String) {
+        titleLabel.text = title
+    }
+ 
+    private func setupView() {
+        backgroundColor = .systemGray5
+ 
+        addSubview(titleLabel)
+        titleLabel.translatesAutoresizingMaskIntoConstraints =
+           false
+        NSLayoutConstraint.activate([
+            titleLabel.topAnchor.constraint(equalTo: topAnchor,
+               constant: 2),
+            titleLabel.trailingAnchor.constraint(equalTo:
+               trailingAnchor, constant: -15),
+            titleLabel.bottomAnchor.constraint(equalTo:
+               bottomAnchor, constant: -2),
+            titleLabel.leadingAnchor.constraint(equalTo:
+               leadingAnchor, constant: 15),
+        ])
+    }
+}
+```
+
+This view closely matches the design of table view's section headers: It has a background color and a label with the section's title.
+
+* In this lesson, you were required to register supplementary views with your collection view before using them. You'll need to do the same thing here. Add the registration call in `StoreItemCollectionViewController`'s `viewDidLoad()`.
+
+```swift​ 
+collectionView.register(StoreItemCollectionViewSectionHeader.self, forSupplementaryViewOfKind: "Header", withReuseIdentifier: StoreItemCollectionViewSectionHeader.reuseIdentifier)​
+```
+
+* In the `configureCollectionViewDataSource(_:)` method of `StoreItemContainerViewController`, create the `supplementaryViewProvider` closure that returns the header view. This process is the same as you used in the lesson.​
+
+```swift
+collectionViewDataSource.supplementaryViewProvider = { collectionView, kind, indexPath -> UICollectionReusableView? in
+    let headerView =
+       collectionView.dequeueReusableSupplementaryView(ofKind:
+       "Header", withReuseIdentifier:
+       StoreItemCollectionViewSectionHeader.reuseIdentifier,
+       for: indexPath) as! StoreItemCollectionViewSectionHeader
+ 
+    let title =
+       self.itemsSnapshot.sectionIdentifiers[indexPath.section]
+       headerView.setTitle(title)
+ 
+    return headerView
+}​
+```
+
+The section header view is now ready to use, but it must be included in the layout.
+
+## Step 6
+### Collection View Layout
