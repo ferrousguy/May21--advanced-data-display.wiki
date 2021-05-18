@@ -1,12 +1,133 @@
 ### Learning Objectives
 
-### Guided Project Resources
-* Starter
-* Finished
-
 # Lab Instructions
 
 ## Step 1
-### Review Starter Project
+### Adding All Search Scope
 
-* Starter project
+* Add a new Swift file named “SearchScope.swift” and define the following enum. This will encapsulate the search scopes into a concrete type that can be used moving forward, rather than relying on `String`s.​
+
+```swift
+enum SearchScope: CaseIterable {
+    case all, movies, music, apps, books
+ 
+    var title: String {
+        switch self {
+        case .all: return "All"
+        case .movies: return "Movies"
+        case .music: return "Music"
+        case .apps: return "Apps"
+        case .books: return "Books"
+        }
+    }
+ 
+    var mediaType: String {
+        switch self {
+        case .all: return "all"
+        case .movies: return "movie"
+        case .music: return "music"
+        case .apps: return "software"
+        case .books: return "ebook"
+        }
+    }
+}
+```
+
+The `title` property will be used when displaying the name of the search scope, and `mediaType` is used in the query for the API request. The `mediaType` values are defined in the web service's API documentation.
+
+* Open `StoreItemContainerViewController` and start replacing the `String` values for the search scopes and `queryOptions` to use the new `SearchScope` enum. In `viewDidLoad()`, use the `map` function on `SearchScope.allCases` to set the `scopeButtonTitles`:
+
+```swift
+searchController.searchBar.scopeButtonTitles =​  SearchScope.allCases.map { $0.title }
+```
+
+* Replace the `queryOptions` constant with the following computed property. This will cause a compilation error in the `fetchMatchingItems()` method.
+
+```swift​ 
+var selectedSearchScope: SearchScope {
+    let selectedIndex =
+       searchController.searchBar.selectedScopeButtonIndex
+    let searchScope = SearchScope.allCases[selectedIndex]
+ 
+    return searchScope
+}​
+```
+
+* Fix the compilation error by removing the `mediaType` declaration. That will cause a new compilation error—use `selectedSearchScope.mediaType` in the `query` dictionary to resolve it.
+
+* Build and run the app, and you'll see the new All scope. Using it in a search produces a list of results with varying types. This is a good start, but notice that the iTunes Search Service has media types beyond the four that you're interested in, such as podcasts. Unfortunately, the API does not allow you to provide a list of media types you're interested in, such as `"movies,music,books,apps"`, so you'll need to make multiple requests.
+
+## Step 2
+### Making Multiple Requests
+
+When a user has the All search scope selected, you will need to make individual requests for movies, music, apps, and books. This can be achieved using a for-in loop and the same `fetchItems(matching:completion:)` method you're using now. However, each request will come back individually and in an indeterminate order; you'll need a way to collect the results as they come in and then display them. This is a perfect job for diffable snapshots and data sources.
+
+* Replace the definition of `itemsSnapshot` in `StoreItemContainerViewController` with the following:
+
+```swift
+​ var itemsSnapshot = NSDiffableDataSourceSnapshot<String, StoreItem>()​
+```
+
+* Remove the items variable, which will cause two compilation errors—these can be resolved by simply removing those lines.
+
+* To collect each set of items from the multiple API requests, you'll need to append them to the snapshot. But first, the snapshot must be cleared out before the requests are initiated. At the top of `fetchMatchingItems()`, add the following:
+
+```swift
+​ itemsSnapshot.deleteAllItems()
+```
+
+* Now you can collect the returned items, append them to the snapshot, and apply the snapshot to the data sources as they come in. Add a new method to handle this. (You will fill in the implementation more in just a minute.)
+
+```swift
+​ func handleFetchedItems(_ items: [StoreItem]) {
+ 
+    tableViewDataSource.apply(itemsSnapshot,
+       animatingDifferences: true, completion: nil)
+    collectionViewDataSource.apply(itemsSnapshot,
+       animatingDifferences: true, completion: nil)
+}​
+```
+
+* With some of the pieces in place, you're almost ready to create the for-in loop that will send off a request for each of the necessary search scopes. When the search scope is All, you'll send four requests; otherwise, you'll send just one for the selected scope. There are many ways you could write this logic, but one is to simply use an array of `SearchScopes` and iterate over it. In the `fetchMatchingItems()` method, after you've checked that the search text is not empty, add the following:
+
+```swift
+​ let searchScopes: [SearchScope]
+if selectedSearchScope == .all {
+    searchScopes = [.movies, .music, .apps, .books]
+} else {
+    searchScopes = [selectedSearchScope]
+}
+```
+
+* Next, add a for-in loop that iterates over `searchScopes`, wrapping the existing section of code that creates the `query` dictionary and calls `storeItemController.fetchItems`. (Remember to replace `selectedSearchScope` with the `searchScope` loop variable; otherwise, this new loop won't issue different requests.)
+
+```swift
+​ for searchScope in searchScopes {
+    let query = [
+        "term": searchTerm,
+        "media": searchScope.mediaType,
+        "lang": "en_us",
+        "limit": "20"
+    ]
+ 
+    storeItemController.fetchItems(matching: query) { (result) in
+        switch result {
+        case .success(let items):
+            DispatchQueue.main.async {
+                guard searchTerm ==
+                   self.searchController.searchBar.text else {
+                    return
+                }
+ 
+                self.tableViewDataSource.apply(self.itemsSnapshot,
+                   animatingDifferences: true, completion: nil)
+                self.collectionViewDataSource.apply(self.itemsSnapshot,
+                   animatingDifferences: true, completion: nil)
+            }
+        case .failure(let error):
+            print(error)
+        }
+    }
+}
+```
+
