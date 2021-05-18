@@ -131,3 +131,33 @@ if selectedSearchScope == .all {
 }
 ```
 
+* Next, replace the `apply` calls to both data sources with a call to your new method.
+
+```swift
+​ self.handleFetchedItems(items)​
+```
+
+* The for-in loop now creates a unique API request for each item in `searchScopes` and, when finished, successfully calls the handler method. In the `handleFetchedItems(_:)` method, you'll append the passed-in items to `itemsSnapshot` to collect the items for each response. Add the following to the beginning of the method, before calling the apply methods on the data sources.
+
+```swift
+​ let currentSnapshotItems = itemsSnapshot.itemIdentifiers
+var updatedSnapshot = NSDiffableDataSourceSnapshot<String,
+   StoreItem>()
+updatedSnapshot.appendSections(["Results"])
+updatedSnapshot.appendItems(currentSnapshotItems + items)
+itemsSnapshot = updatedSnapshot​
+```
+
+* Build and run the app and see what happens when you search for something with the All scope. As you scroll through the list of results, you should see groups of each type of media. Run a few more searches; depending on how the network requests finished, the media types could appear in different orders each time. It would be best if the results were always sorted the same way, and it would probably make sense to match the order of the search scope selector—Movies, Music, Apps, Books.
+
+## Step 3
+### Sectioning Search Results
+
+The collection view layout will be designed so that each group of results is its own section that scrolls orthogonally and each item has a fractional width of one-third and an absolute height of 166 points. But before you can display sections in the table and collection views, your snapshot needs to provide them. How can you create sections for each `[StoreItem]` coming in from the web service? If you look at the `StoreItem` model, there is a `kind` property that defines the type of media the item represents. The API uses the following values for each type:
+
+| Type | String value for `kind` |
+| -- | -- |
+| Movie | "feature-movie" |
+| Music | "song" or "album" |
+| App | | "software" |
+| Book | "ebook" |
