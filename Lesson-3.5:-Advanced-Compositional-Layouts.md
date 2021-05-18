@@ -350,3 +350,170 @@ The section header view is now ready to use, but it must be included in the layo
 
 ## Step 6
 ### Collection View Layout
+
+Currently, you are using a flow layout to display the results. Next, you'll create a custom layout using a compositional layout. The layout will be designed so that each group of results is its own section that scrolls orthogonally, and each item will have a fractional width of one-third the group's width and an absolute height of 166 points.
+ 
+* Start by detaching the flow layout from the collection view. Open `Main.storyboard` and select the Store Item Collection View Controller scene. Using the Connections inspector, remove the outlet for `flowLayout`.
+
+* Open `StoreItemCollectionViewController` and remove the `flowLayout` property. This will cause a number of compilation errors. Remove all the flow layout code from `viewDidLoad()`.
+
+* Add a new method to `StoreItemCollectionViewController` that will be used to configure the collection view's layout. You will pass in a `SearchScope` property to be used later.​
+
+```swift
+func configureCollectionViewLayout(for searchScope: SearchScope) {
+ 
+}​
+```
+
+This method will need to be called at the appropriate time from `StoreItemContainerViewController`. In the `prepare(for:)` method, where `segue.destination` is unwrapped and cast as `StoreItemCollectionViewController`, add a call to `configureCollectionViewLayout(for:)`, passing in `selectedSearchScope`.
+
+```swift
+if let collectionViewController = segue.destination as? StoreItemCollectionViewController {
+    collectionViewController.configureCollectionViewLayout(for: selectedSearchScope)
+    configureCollectionViewDataSource(collectionViewController.collectionView)
+}
+```
+
+* Using the description and screenshot of the layout, compose a `UICollectionViewCompositionalLayout` using `NSCollectionLayoutSize`, `NSCollectionLayoutItem`, `NSCollectionLayoutGroup`, `NSCollectionLayoutSection`, and `NSCollectionLayoutBoundarySupplementaryItem`. This will likely be an iterative process as you build and run to see how the layout renders. Take your time and make a good effort before viewing the following solution.
+
+```swift
+func configureCollectionViewLayout(for searchScope: SearchScope) {
+    let itemSize =
+       NSCollectionLayoutSize(widthDimension: .fractionalWidth(1/3),
+       heightDimension: .fractionalHeight(1.0))
+    let item = NSCollectionLayoutItem(layoutSize: itemSize)
+    item.contentInsets = .init(top: 8, leading: 5, bottom: 8,
+       trailing: 5)
+ 
+    let groupSize =
+       NSCollectionLayoutSize(widthDimension: .fractionalWidth(1/3),
+       heightDimension: .absolute(166))
+    let group = NSCollectionLayoutGroup.horizontal(layoutSize:
+       groupSize, subitem: item, count: 1)
+ 
+    let section = NSCollectionLayoutSection(group: group)
+    section.orthogonalScrollingBehavior =
+       .continuousGroupLeadingBoundary
+ 
+    let headerSize =
+       NSCollectionLayoutSize(widthDimension: .fractionalWidth(1.0),
+       heightDimension: .absolute(28))
+    let headerItem =
+       NSCollectionLayoutBoundarySupplementaryItem(layoutSize:
+       headerSize, elementKind: "Header", alignment: .topLeading)
+ 
+    section.boundarySupplementaryItems = [headerItem]
+ 
+    let layout = UICollectionViewCompositionalLayout(section:
+       section)
+    collectionView.collectionViewLayout = layout
+}
+```
+
+* Great work! Your new layout works excellently for the All search scope. However, it feels like it's not taking advantage of the screen real estate when using other search scopes. Instead of orthogonally scrolling when there is only one section, it would make sense to lay the items out similarly to flow layout, as before. You could chose to switch to flow layout in those cases or to adapt your compositional layout.
+
+* Try adapting the compositional layout when `searchScope` is not `.all`. To update the layout for new search scopes, you'll first need a reference to the collection view controller. Add the following property to `StoreItemContainerViewController`:
+
+```swift
+weak var collectionViewController:
+   StoreItemCollectionViewController?​ 
+In prepare(for:), assign the unwrapped StoreItemCollectionViewController to this property.​ 
+if let collectionViewController = segue.destination as?
+   StoreItemCollectionViewController {
+    self.collectionViewController = collectionViewController
+    collectionViewController.configureCollectionViewLayout(for:
+       selectedSearchScope)
+    configureCollectionViewDataSource(collectionViewController.
+       collectionView)
+}
+```
+
+* Finally, call ```configureCollectionViewLayout(for:)` in the ```handleFetchedItems(_:)``` method after the snapshot has been applied.​ 
+
+```swift
+func handleFetchedItems(_ items: [StoreItem]) {
+    let currentSnapshotItems = snapshot.itemIdentifiers
+    let updatedSnapshot = createSectionedSnapshot(from: currentSnapshotItems + items)
+    snapshot = updatedSnapshot
+    tableViewDataSource.apply(snapshot, animatingDifferences:
+       true, completion: nil)
+    collectionViewDataSource.apply(snapshot, animatingDifferences:
+       true, completion: nil)
+ 
+    collectionViewController?.configureCollectionViewLayout(for:
+   selectedSearchScope)
+}
+```
+
+* Now you're ready to adjust the layout as the search scope changes.
+
+* As with all things in software development, there are many ways you could have approached this problem. One way is to determine which attributes are the same and which are different for the two situations. You can then extract the individual attributes into definitions you can apply. The attributes that differ in this case are `orthogonalScrollingBehavior`, `groupItemCount`, and `groupWidthDimension`. These can be defined as properties on `SearchScope` using a local `extension`.​
+
+```swift
+extension SearchScope {
+    var orthogonalScrollingBehavior:
+       UICollectionLayoutSectionOrthogonalScrollingBehavior {
+        switch self {
+        case .all:
+            return .continuousGroupLeadingBoundary
+        default:
+            return .none
+        }
+    }
+ 
+    var groupItemCount: Int {
+        switch self {
+        case .all:
+            return 1
+        default:
+            return 3
+        }
+    }
+ 
+    var groupWidthDimension: NSCollectionLayoutDimension {
+        switch self {
+        case .all:
+            return .fractionalWidth(1/3)
+        default:
+            return .fractionalWidth(1.0)
+        }
+    }
+}
+```
+
+* Now, the `configureCollectionViewLayout(for:)` method can be updated to use these properties from the passed-in `searchScope` argument.
+
+```swift
+func configureCollectionViewLayout(for searchScope: SearchScope) {
+    let itemSize = NSCollectionLayoutSize(widthDimension:
+       .fractionalWidth(1/3), heightDimension:
+       .fractionalHeight(1.0))
+    let item = NSCollectionLayoutItem(layoutSize: itemSize)
+    item.contentInsets = .init(top: 8, leading: 5,
+       bottom: 8, trailing: 5)
+ 
+    let groupSize = NSCollectionLayoutSize(widthDimension:
+       searchScope.groupWidthDimension, heightDimension:
+       .absolute(166))
+    let group = NSCollectionLayoutGroup.horizontal(layoutSize:
+       groupSize, subitem: item, count: searchScope.groupItemCount)
+ 
+    let section = NSCollectionLayoutSection(group: group)
+    section.orthogonalScrollingBehavior =
+       searchScope.orthogonalScrollingBehavior
+ 
+    let headerSize = NSCollectionLayoutSize(widthDimension:
+       .fractionalWidth(1.0), heightDimension: .absolute(28))
+    let headerItem =
+       NSCollectionLayoutBoundarySupplementaryItem(layoutSize:
+       headerSize, elementKind: "Header", alignment: .topLeading)
+ 
+    section.boundarySupplementaryItems = [headerItem]
+ 
+    let layout = UICollectionViewCompositionalLayout(section:
+       section)
+    collectionView.collectionViewLayout = layout
+}​ 
+```
+
+Congratulations! This was a challenging lab, but you've made a large refactor to the iTunes Search project to support a new feature, and you exercised your ability to create compositional collection view layouts.
