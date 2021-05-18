@@ -159,5 +159,113 @@ The collection view layout will be designed so that each group of results is its
 | -- | -- |
 | Movie | "feature-movie" |
 | Music | "song" or "album" |
-| App | | "software" |
+| App | "software" |
 | Book | "ebook" |
+
+Given an array of `StoreItem` instances, you need to group them by `kind` and create an `NSDiffableDataSourceSnapshot<String, StoreItem>` instance with the sections in the order Movies, Music, Apps, Books.
+
+* Take a moment and think about how you might design this algorithm. Use the following method signature to help:
+​ 
+```swift
+func createSectionedSnapshot(from items: [StoreItem]) -> NSDiffableDataSourceSnapshot<String, StoreItem> {
+ 
+}
+```
+
+* Attempt to write the algorithm using the information provided and the Swift features you're familiar with before viewing the following solution.
+
+```swift
+func createSectionedSnapshot(from items: [StoreItem]) ->
+   NSDiffableDataSourceSnapshot<String, StoreItem> {
+ 
+    let movies = items.filter { $0.kind == "feature-movie" }
+    let music = items.filter { $0.kind == "song" || $0.kind == "album" }
+    let apps = items.filter { $0.kind == "software" }
+    let books = items.filter { $0.kind == "ebook" }
+ 
+    let grouped: [(SearchScope, [StoreItem])] = [
+        (.movies, movies),
+        (.music, music),
+        (.apps, apps),
+        (.books, books)
+    ]
+ 
+    var snapshot = NSDiffableDataSourceSnapshot<String, StoreItem>()
+    grouped.forEach { (scope, items) in
+        if items.count > 0 {
+            snapshot.appendSections([scope.title])
+            snapshot.appendItems(items, toSection: scope.title)
+        }
+    }
+ 
+    return snapshot
+}
+```
+
+* This algorithm filters each media type into an array, then an array of tuples is created to pair the filtered arrays with the corresponding `SearchScope` values. The array of tuples is sorted in the desired display order. Finally, an empty snapshot is created and the tuples are iterated over, appending each section to the snapshot with its items if the items count is greater than zero—empty sections are not created.​ There are many ways to go about creating this algorithm, and what you came up with is likely different. This one may not be the most efficient approach, as the number of `items` passed in increases. For this application, however, it performs just fine.
+
+* You can now use the `createSectionedSnapshot(from:)` method in `handleFetchedItems(_:)`.
+
+```swift
+​ func handleFetchedItems(_ items: [StoreItem]) {
+    let currentSnapshotItems = itemsSnapshot.itemIdentifiers
+    itemsSnapshot = createSectionedSnapshot(from:
+       currentSnapshotItems + items)
+ 
+    tableViewDataSource.apply(itemsSnapshot,
+       animatingDifferences: true, completion: nil)
+    collectionViewDataSource.apply(itemsSnapshot,
+       animatingDifferences: true, completion: nil)
+}​ 
+```
+
+* Build and run again, and you should see consistent ordering of the results—although you still will not see any section headers.
+
+## Step 4
+### Table View Section Headers
+
+Normally, to display headers in a table view you'd implement the `UITableViewDataSource` method `tableView(_:titleForHeaderInSection:)`, returning a `String`. Since you're using `UITableViewDiffableDataSource`, you've handed over the data source responsibilities to that instance. So to provide titles for the sections headers, you'll need to create a subclass of `UITableViewDiffableDataSource` and override the `tableView(_:titleForHeaderInSection:)` method.
+
+* Add a new Swift filed named “StoreItemTableViewDiffableDataSource.swift” with the following body:
+
+```swift
+​ import UIKit
+ 
+class StoreItemTableViewDiffableDataSource: UITableViewDiffableDataSource<String, StoreItem> {
+ 
+}​
+```
+
+* This is a concrete subclass of `UITableViewDiffableDataSource`—it is no longer generic. If you look back at the `configureTableViewDataSource(_:)` method in `StoreItemContainerViewController`, you'll see the initialization of `tableViewDataSource`. Rather than having the cell logic in `StoreItemContainerViewController`, this is a good opportunity to move it to your new subclass. You can create a custom initializer that takes both `UITableView` and `StoreItemController` arguments (the latter is necessary for configuring the cell). In `StoreItemTableViewDiffableDataSource`, add the following initializer:​ 
+
+```swift
+init(tableView: UITableView, storeItemController:
+   StoreItemController) {
+    super.init(tableView: tableView) { (tableView, indexPath,
+       item) -> UITableViewCell? in
+ 
+        let cell = tableView.dequeueReusableCell(withIdentifier:
+           "Item", for: indexPath) as! ItemTableViewCell
+        cell.configure(for: item, storeItemController:
+           storeItemController)
+ 
+        return cell
+    }
+}​
+```
+
+* Also, add the following method to provide titles for the section headers.​ 
+
+```swift
+override func tableView(_ tableView: UITableView,
+   titleForHeaderInSection section: Int) -> String? {
+    return snapshot().sectionIdentifiers[section]
+}
+```
+
+* Finally, back in `StoreItemContainerViewController`, update the `configureTableViewDataSource(_:)` to call your new initializer.
+
+* Build and run the app, perform a search, and notice that your table view now has section headers. Excellent! It took a lot of work to get here, but you learned how to refactor an app to support a new feature in the process.
+
+## Step 5
+### Collection View Section Headers
