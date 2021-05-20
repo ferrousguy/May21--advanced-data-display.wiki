@@ -60,3 +60,39 @@ Here's an example body string: $12.00 due to Alexis Key on 4/10/21
   * Add the notification request to the user notification center. If authorization has been given, modify the copy of the bill by updating its notification ID and reminder date. Finish by calling the completion closure, passing the copied instance.
 
 Remember, you should make all calls to the completion handler on the main thread.
+
+## Step 4
+### Call the Set Reminder Function
+
+For simplicity, call the set reminder function only when the user taps the Done button. In the detail view controller, follow these steps to call the set reminder function you just wrote:
+
+* Find the `prepare(for:sender:)` function. Within that function, find the `if-else` statement that checks the condition `remindSwitch.isOn`. Currently, both cases set the `remindDate` property of the new `Bill` instance—to the selected date if the switch is on or to `nil` if the switch has been turned off. Modify these cases to also call your methods for setting a reminder and removing a reminder, respectively. The method to set a reminder takes a completion closure. For now, pass an empty closure.
+
+* If the method to schedule a reminder fails because of lack of authorization, the `notificationID` property of the bill passed to the closure will be `nil`. If so, present an alert to users telling them that reminders are unavailable unless they grant notification permissions in iOS Settings. Create a new method named `presentNeedAuthorizationAlert()` to present this alert.
+
+* Refactor the method so that the database is updated with the new bill inside the completion closure of the call to schedule a reminder, as well as the case where the reminder switch is set to off.
+
+## Step 5
+### Handle the Notification Response
+
+* In `AppDelegate`, implement the `userNotificationCenter(_:didReceive:withCompletionHandler:)` delegate method. Get the notification identifier from the response object:
+
+```swift
+let notificationID = response.notification.request.identifier
+```
+
+* Using this notification identifier, get the bill associated with that ID. You might find it helpful to write a `getBill(forNotificationID:)` method in `Database` that returns a bill for a given notification ID.
+
+* Determine which action the user selected using a `switch` or `if-else` statement.
+
+* If the user has chosen to be reminded later, schedule a new reminder for an hour from now by calling the bill's method for scheduling reminders. Remember to save the updated bill in the completion closure.
+
+* If the user has chosen to mark the bill as paid, set the paid date to now and save the new data.
+
+* Remember to call the completion handler of `userNotificationCenter(_:didReceive:withCompletionHandler:)`.
+
+* Implement the `userNotificationCenter(_:willPresent:withCompletionHandler:)` to show the notification even when the app is in the foreground.
+
+You should now be able to schedule a reminder notification for each of your bills. Try it by creating a new bill, setting the reminder, and waiting until the reminder goes off.
+
+Nice work! You've taken a big step toward integrating your code with the operating system and taking advantage of the iOS features available to you.
